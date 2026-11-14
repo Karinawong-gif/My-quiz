@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zootopia Science Challenge!</title>
+    <style>
+        :root {
+            --primary-color: #2c3e6b; /* Police Uniform Blue */
+            --secondary-color: #e67e22; /* Carrot Orange */
+            --success-color: #2ec4b6; /* Correct: Mint Green */
+            --danger-color: #e74c3c; /* Wrong: Alert Red */
+            --bg-glass: rgba(255, 255, 255, 0.88); /* Semi-transparent frosted glass */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, 'PingFang HK', sans-serif, "Microsoft JhengHei";
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: url('zootopia/zootopia wallpaper.jpg') no-repeat center center fixed;
+            background-size: cover;
+            padding: 20px;
+        }
+
+        .quiz-container {
+            background: var(--bg-glass);
+            width: 100%;
+            max-width: 680px;
+            border-radius: 24px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+            padding: 30px;
+            position: relative;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 4px solid var(--primary-color);
+            min-height: 550px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed #bdc3c7;
+        }
+
+        .quiz-info {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--primary-color);
+            background: #edf2f7;
+            padding: 6px 14px;
+            border-radius: 12px;
+        }
+
+        .score-info {
+            font-size: 16px;
+            font-weight: bold;
+            color: var(--secondary-color);
+            background: #fef3c7;
+            padding: 6px 14px;
+            border-radius: 12px;
+        }
+
+        .question-box {
+            margin-bottom: 25px;
+        }
+
+        .q-type {
+            display: inline-block;
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            color: white;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+        .q-type.single { background-color: #3498db; }
+        .q-type.multi { background-color: #9b59b6; }
+
+        .question-text {
+            font-size: 20px;
+            color: #2c3e50;
+            font-weight: bold;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+            z-index: 5;
+        }
+
+        .option-item {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-bottom: 5px solid #cbd5e1;
+            border-radius: 14px;
+            padding: 14px 20px;
+            font-size: 17px;
+            font-weight: bold;
+            color: #4a5568;
+            cursor: pointer;
+            transition: transform 0.1s ease, background-color 0.2s ease;
+            display: flex;
+            align-items: center;
+            width: 100%;
+        }
+
+        .option-item:hover {
+            border-color: var(--primary-color);
+            background: #f7fafc;
+        }
+
+        .option-item.selected {
+            background: #fff3e0;
+            border-color: var(--secondary-color);
+            color: #d35400;
+        }
+
+        .option-item.correct-ans {
+            background: #e6fffa !important;
+            border-color: var(--success-color) !important;
+            border-bottom-color: #17a2b8 !important;
+            color: #234e52 !important;
+        }
+
+        .option-item.wrong-ans {
+            background: #fff5f5 !important;
+            border-color: var(--danger-color) !important;
+            border-bottom-color: #c0392b !important;
+            color: #742a2a !important;
+        }
+
+        .feedback-panel {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 14px;
+            display: none;
+            font-size: 16px;
+            font-weight: bold;
+            line-height: 1.6;
+            text-align: center;
+        }
+        .feedback-panel.correct {
+            background-color: #d1fae5;
+            color: #065f46;
+            border: 2px solid var(--success-color);
+        }
+        .feedback-panel.wrong {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 2px solid var(--danger-color);
+        }
+
+        .footer-action {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .btn-submit, .btn-next {
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-bottom: 4px solid #1a2544;
+            padding: 12px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            transition: all 0.1s;
+        }
+
+        .btn-submit:active, .btn-next:active {
+            transform: translateY(2px);
+            border-bottom-width: 1px;
+        }
+
+        .btn-submit:disabled {
+            background: #cbd5e1;
+            border-bottom-color: #94a3b8;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .avatar-deco {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .result-screen {
+            text-align: center;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .result-screen h2 {
+            font-size: 28px;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        .result-score {
+            font-size: 44px;
+            color: var(--secondary-color);
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        .result-img {
+            width: 140px;
+            height: 140px;
+            object-fit: contain;
+            margin-bottom: 20px;
+        }
+        .btn-restart {
+            background: var(--secondary-color);
+            border-bottom: 4px solid #d35400;
+            color: white;
+            border: none;
+            padding: 12px 32px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 14px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <div id="quiz-screen" style="width: 100%;">
+            <div class="quiz-header">
+                <div class="quiz-info" id="progress-text">Question 1 / 10</div>
+                <div class="score-info" id="score-text">Zootopia Points: 0 / 10</div>
+            </div>
+
+            <div class="question-box">
+                <div id="question-type" class="q-type single">Single Choice</div>
+                <div class="question-text" id="question-text">Loading question...</div>
+            </div>
+
+            <ul class="options-list" id="options-container"></ul>
+
+            <div class="feedback-panel" id="feedback-panel"></div>
+
+            <div class="footer-action">
+                <div>
+                    <button class="btn-submit" id="action-btn" onclick="handleSubmit()">Submit Answer</button>
+                </div>
+                <img src="zootopia/zootopia (1).png" class="avatar-deco" id="avatar-deco" alt="Zootopia" onerror="handleImgError(this)">
+            </div>
+        </div>
+
+        <div class="result-screen" id="result-screen">
+            <h2>🎉 Challenge Complete!</h2>
+            <img src="zootopia/zootopia (4).png" class="result-img" id="result-img" alt="Result" onerror="handleImgError(this)">
+            <div class="result-score" id="final-score">0 / 10 pts</div>
+            <p id="result-comment" style="font-size: 18px; margin-bottom: 25px; font-weight: bold; color: #4a5568;"></p>
+            <button class="btn-restart" onclick="restartQuiz()">Try 10 New Questions ↺</button>
+        </div>
+    </div>
+
+    <script>
+        // Updated to Primary 5 Science Question Bank (Human Body Systems & Puberty)
+        const allQuizData = [
+            { id: "SE5a_u1_01k_001_1", text: "Which of these is a major part of the human respiratory system?", type: "single", options: ["A. lungs", "B. bones", "C. stomach", "D. heart"], answer: ["A"] },
+            { id: "SE5a_u1_01k_002_1", text: "What is the main function of the human respiratory system?", type: "single", options: ["A. transports nutrients and water", "B. digests and absorbs food", "C. takes in oxygen and remove carbon dioxide", "D. controls the body"], answer: ["C"] },
+            { id: "SE5a_u1_01k_003_1", text: "What does the human body remove when breathing out?", type: "single", options: ["A. oxygen", "B. sweat", "C. carbon dioxide", "D. tears"], answer: ["C"] },
+            { id: "SE5a_u1_01k_005_1", text: "What is the main function of the trachea?", type: "single", options: ["A. allows outside air in", "B. allows air to enter the lungs", "C. transports oxygen from the air into the blood, and carry away carbon dioxide from it", "D. helps the lungs breathe in and out"], answer: ["B"] },
+            { id: "SE5a_u1_01k_006_1", text: "In the respiratory system, which part is responsible for transporting oxygen from the air into the blood and removing carbon dioxide from it?", type: "single", options: ["A. nose", "B. throat", "C. lungs", "D. diaphragm"], answer: ["C"] },
+            { id: "SE5a_u1_01k_007_1", text: "When breathing in, what is the order in which gases enter the main parts of the respiratory system?", type: "single", options: ["A. nose -> trachea -> bronchi -> lungs", "B. nose -> bronchi -> trachea -> lungs", "C. lungs -> bronchi -> trachea -> nose", "D. lungs -> trachea -> bronchi -> nose"], answer: ["A"] },
+            { id: "SE5a_u1_01k_008_1", text: "What are the two parts that the diaphragm in the respiratory system separates?", type: "single", options: ["A. the nose and the throat", "B. the trachea and the lungs", "C. the trachea and the bronchi", "D. the chest and the abdomen"], answer: ["D"] },
+            { id: "SE5a_u1_01k_009_1", text: "What is the function of the diaphragm?", type: "single", options: ["A. allows air to enter the trachea", "B. helps the lungs breathe in and out", "C. allows outside air in", "D. transports oxygen from the air into the blood, and carry away carbon dioxide from it"], answer: ["B"] },
+            { id: "SE5a_u1_01k_010_2", text: "What changes take place in the chest when we breathe in?", type: "single", options: ["A. The chest contracts and air goes out of the lungs.", "B. The ribs move inwards and the diaphragm moves upwards.", "C. The chest expands and air goes into the lungs.", "D. The diaphragm does not move and the chest does not change in size."], answer: ["C"] },
+            { id: "SE5a_u1_01k_012_2", text: "Which of these descriptions about human respiration is incorrect?", type: "single", options: ["A. The respiratory system is the place where the human body exchanges gases with the outside air.", "B. When breathing out, air passes through the trachea and goes into the lungs.", "C. When breathing in, the chest expands and air goes into the lungs.", "D. When breathing out, the chest contracts and air goes out of the lungs."], answer: ["B"] },
+            { id: "SE5a_u1_01k_013_1", text: "Which of these are ways to protect the respiratory system? (There can be more than one answer.)", type: "multi", options: ["A. smoking", "B. always keeping the room airy", "C. wearing a mask when there is a large-scale outbreak of respiratory diseases", "D. not doing exercise"], answer: ["B", "C"] },
+            { id: "SE5a_u1_01k_014_1", text: "What is the main function of the human digestive system?", type: "single", options: ["A. takes in oxygen and removes carbon dioxide", "B. digests and absorbs food to provide nutrients and energy for the human body", "C. produces blood", "D. controls body movements"], answer: ["B"] },
+            { id: "SE5a_u1_01k_015_1", text: "Which of these is not a major part of the digestive system?", type: "single", options: ["A. small intestine", "B. large intestine", "C. lungs", "D. anus"], answer: ["C"] },
+            { id: "SE5a_u1_01k_016_1", text: "Which major part of the digestive system does food travels through to the stomach?", type: "single", options: ["A. oesophagus", "B. anus", "C. small intestine", "D. large intestine"], answer: ["A"] },
+            { id: "SE5a_u1_01k_017_1", text: "Which of these parts is responsible for digesting food completely and absorbing nutrients into the blood?", type: "single", options: ["A. stomach", "B. oesophagus", "C. small intestine", "D. large intestine"], answer: ["C"] },
+            { id: "SE5a_u1_01k_018_1", text: "What is the main function of the large intestine?", type: "single", options: ["A. chews food", "B. absorbs water from leftover food and forms faeces", "C. breaks down food completely", "D. releases digestive juices to break food down"], answer: ["B"] },
+            { id: "SE5a_u1_01k_019_1", text: "In which major part of the digestive system does leftover food forms faeces?", type: "single", options: ["A. stomach", "B. small intestine", "C. large intestine", "D. anus"], answer: ["C"] },
+            { id: "SE5a_u1_01k_020_1", text: "Through which major part of the digestive system are faeces removed from the body?", type: "single", options: ["A. stomach", "B. oesophagus", "C. mouth", "D. anus"], answer: ["D"] },
+            { id: "SE5a_u1_01k_021_1", text: "Which of these is a way to protect the digestive system?", type: "single", options: ["A. skip breakfast", "B. not eating fruit and vegetables", "C. not eating food that is too hot", "D. often eats very quickly"], answer: ["C"] },
+            { id: "SE5a_u1_01k_022_1", text: "Which of these is a good eating habit?", type: "single", options: ["A. do not eat vegetables", "B. do not be picky about food", "C. eat very quickly", "D. eat more meat"], answer: ["B"] },
+            { id: "SE5a_u1_01k_024_1", text: "Which of these foods contain a lot of dietary fibre, which helps avoid difficulty in passing faeces? (There can be more than one answer.)", type: "multi", options: ["A. pumpkin", "B. kiwi fruit", "C. pork", "D. cheese"], answer: ["A", "B"] },
+            { id: "SE5a_u1_01k_025_2", text: "Which of these descriptions about human digestion is incorrect?", type: "single", options: ["A. The digestive system is responsible for digesting and absorbing food.", "B. Digestion is the process by which the body breaks down food until it can be absorbed.", "C. The mouth is not a part of the human digestive system.", "D. The small intestine, large intestine and anus are all major parts of the human digestive system."], answer: ["C"] },
+            { id: "SE5a_u1_01k_026_2", text: "Which of these statements about always skipping breakfast is incorrect?", type: "single", options: ["A. The stomach wall will be stimulated by stomach acid continuously.", "B. It can cause indigestion.", "C. It can cause a stomach ache.", "D. The stomach will be empty for a long time."], answer: ["B"] },
+            { id: "SE5a_u1_01k_027_1", text: "Which of these is not a major part of the male reproductive system?", type: "single", options: ["A. vagina", "B. urethra", "C. testis", "D. scrotum"], answer: ["A"] },
+            { id: "SE5a_u1_01k_028_1", text: "What is the function of the penis?", type: "single", options: ["A. a pathway through which sperms travel from the testis to the urethra", "B. protects the testis", "C. releases urine and sperms", "D. produces male hormones and sperm"], answer: ["C"] },
+            { id: "SE5a_u1_01k_029_1", text: "In the male reproductive system, which major part is responsible for producing sperms?", type: "single", options: ["A. penis", "B. urethra", "C. testis", "D. scrotum"], answer: ["C"] },
+            { id: "SE5a_u1_01k_030_1", text: "Which of these is not a major part of the female reproductive system?", type: "single", options: ["A. uterus", "B. oviduct", "C. vagina", "D. scrotum"], answer: ["D"] },
+            { id: "SE5a_u1_01k_031_1", text: "In the female reproductive system, which major part is a place where the embryo develops?", type: "single", options: ["A. oviduct", "B. ovary", "C. uterus", "D. vagina"], answer: ["C"] },
+            { id: "SE5a_u1_01k_032_1", text: "What is the function of the ovary?", type: "single", options: ["A. allows the baby to pass through during childbirth", "B. a place where the embryo grows", "C. produces female hormones and regularly releases eggs", "D. a pathway through which eggs travel to the uterus"], answer: ["C"] },
+            { id: "SE5a_u1_01k_034_1", text: "Which of these descriptions about puberty is correct?", type: "single", options: ["A. the body is fully developed", "B. permanent teeth start to grow in, height and weight increase steadily, and limbs gradually become longer", "C. the reproductive system matures and starts to have the ability to reproduce", "D. the primary teeth grow in gradually, and height and weight increase"], answer: ["C"] },
+            { id: "SE5a_u1_01k_036_1", text: "Which of these are body changes in males during puberty? (There can be more than one answer.)", type: "multi", options: ["A. facial hair grows", "B. hips widen, body shape becomes rounder", "C. underarm hair grows", "D. pubic hair grows"], answer: ["A", "C", "D"] },
+            { id: "SE5a_u1_01k_038_1", text: "Which of these is not a body change in females during puberty?", type: "single", options: ["A. pubic hair grows", "B. facial hair grows", "C. breasts develop", "D. height and weight increased obviously"], answer: ["B"] },
+            { id: "SE5a_u1_01k_039_2", text: "Which of these are body changes in both males and females during puberty? (There can be more than one answer.)", type: "multi", options: ["A. underarm hair grows", "B. pubic hair grows", "C. facial hair grows", "D. hips widen, body shape becomes rounder"], answer: ["A", "B"] },
+            { id: "SE5a_u1_01k_041_1", text: "Which of these statements about wet dream is incorrect?", type: "single", options: ["A. Wet dream is a normal physiological phenomenon in males.", "B. Wet dream is harmful to the body.", "C. Wet dream is the involuntary release of semen during sleep.", "D. Sticky white fluid is released in a wet dream."], answer: ["B"] },
+            { id: "SE5a_u1_01k_042_2", text: "Which of these statements about menstruation is incorrect?", type: "single", options: ["A. Menstruation is a physiological phenomenon that occurs because the egg has not been fertilised.", "B. When an egg matures, it is released from the ovary into the oviduct.", "C. If the egg is fertilised, the lining of the uterus will shed.", "D. The egg breaks down and mixes with blood, and flow out through the vagina."], answer: ["C"] },
+            { id: "SE5a_u1_01k_043_1", text: "Which of these are psychological changes males and females have during puberty? (There can be more than one answer.)", type: "multi", options: ["A. depend on his/her parents", "B. care about their appearance and image", "C. become more emotional and impulsive", "D. feel curious about sex"], answer: ["B", "C", "D"] },
+            { id: "SE5a_u1_01k_045_1", text: "Which of these statements about puberty are correct? (There can be more than one answer.)", type: "multi", options: ["A. Only males grow underarm hair.", "B. During puberty, both males and females start to have the ability to reproduce.", "C. Appropriate exercise and adequate sleep are helpful to healthy growth and development.", "D. Males and females during puberty may become more emotional and impulsive."], answer: ["B", "C", "D"] }
+        ];
+
+        let quizData = []; 
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let selectedAnswers = [];
+        let isSubmitted = false;
+
+        function handleImgError(img) {
+            if (img.src.endsWith(".png")) {
+                img.src = img.src.replace(".png", ".webp");
+            } else if (img.src.endsWith(".webp")) {
+                img.src = img.src.replace(".webp", ".jpg");
+            }
+        }
+
+        function initRandomQuestions() {
+            let shuffled = [...allQuizData];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            quizData = shuffled.slice(0, 10);
+            quizData.forEach(q => {
+                q.options.sort();
+            });
+        }
+
+        function loadQuestion() {
+            isSubmitted = false;
+            selectedAnswers = [];
+            
+            const currentQuestion = quizData[currentQuestionIndex];
+            
+            document.getElementById("progress-text").innerText = `Question ${currentQuestionIndex + 1} / ${quizData.length}`;
+            document.getElementById("score-text").innerText = `Zootopia Points: ${score} / ${quizData.length}`;
+            
+            const randomAvatarNum = Math.floor(Math.random() * 10) + 1;
+            document.getElementById("avatar-deco").src = `zootopia/zootopia (${randomAvatarNum}).png`;
+
+            const typeLabel = document.getElementById("question-type");
+            if(currentQuestion.type === "multi") {
+                typeLabel.innerText = "Multiple Choice (Select all that apply)";
+                typeLabel.className = "q-type multi";
+            } else {
+                typeLabel.innerText = "Single Choice";
+                typeLabel.className = "q-type single";
+            }
+
+            document.getElementById("question-text").innerText = currentQuestion.text;
+
+            const container = document.getElementById("options-container");
+            container.innerHTML = "";
+            
+            currentQuestion.options.forEach(option => {
+                const li = document.createElement("li");
+                li.className = "option-item";
+                li.innerText = option;
+                const optionLetter = option.charAt(0); 
+                li.onclick = () => selectOption(li, optionLetter);
+                container.appendChild(li);
+            });
+
+            const feedback = document.getElementById("feedback-panel");
+            feedback.style.display = "none";
+            
+            const actionBtn = document.getElementById("action-btn");
+            actionBtn.innerText = "Submit Answer";
+            actionBtn.onclick = handleSubmit;
+            actionBtn.disabled = true;
+        }
+
+        function selectOption(element, letter) {
+            if (isSubmitted) return;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+
+            if (currentQuestion.type === "multi") {
+                if (selectedAnswers.includes(letter)) {
+                    selectedAnswers = selectedAnswers.filter(ans => ans !== letter);
+                    element.classList.remove("selected");
+                } else {
+                    selectedAnswers.push(letter);
+                    element.classList.add("selected");
+                }
+            } else {
+                selectedAnswers = [letter];
+                const items = document.querySelectorAll(".option-item");
+                items.forEach(item => item.classList.remove("selected"));
+                element.classList.add("selected");
+            }
+
+            document.getElementById("action-btn").disabled = selectedAnswers.length === 0;
+        }
+
+        function handleSubmit() {
+            if (isSubmitted) return;
+            isSubmitted = true;
+
+            const currentQuestion = quizData[currentQuestionIndex];
+            const items = document.querySelectorAll(".option-item");
+            
+            selectedAnswers.sort();
+            const correctAnswers = [...currentQuestion.answer].sort();
+            const isCorrect = JSON.stringify(selectedAnswers) === JSON.stringify(correctAnswers);
+
+            if (isCorrect) {
+                score++;
+                showFeedback(true, `🎯 Correct! Great job, you earned 1 Zootopia Point!`);
+            } else {
+                showFeedback(false, `❌ Oops! Wrong answer. The correct answer is: ${currentQuestion.answer.join(', ')}`);
+            }
+
+            items.forEach(item => {
+                const letter = item.innerText.charAt(0);
+                if (correctAnswers.includes(letter)) {
+                    item.classList.add("correct-ans");
+                } else if (selectedAnswers.includes(letter)) {
+                    item.classList.add("wrong-ans");
+                }
+                item.classList.remove("selected");
+            });
+
+            const actionBtn = document.getElementById("action-btn");
+            if (currentQuestionIndex < quizData.length - 1) {
+                actionBtn.innerText = "Next Question ➔";
+                actionBtn.onclick = nextQuestion;
+            } else {
+                actionBtn.innerText = "See Final Score ➔";
+                actionBtn.onclick = showResults;
+            }
+            actionBtn.disabled = false;
+        }
+
+        function showFeedback(isCorrect, text) {
+            const feedback = document.getElementById("feedback-panel");
+            feedback.innerText = text;
+            feedback.style.display = "block";
+            feedback.className = isCorrect ? "feedback-panel correct" : "feedback-panel wrong";
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            loadQuestion();
+        }
+
+        function showResults() {
+            document.getElementById("quiz-screen").style.display = "none";
+            document.getElementById("result-screen").style.display = "flex";
+            
+            document.getElementById("final-score").innerText = `${score} / 10 pts`;
+            
+            const comment = document.getElementById("result-comment");
+            const resultImg = document.getElementById("result-img");
+
+            if (score === 10) {
+                comment.innerText = "🎖️ Full marks! You're Zootopia's star Officer Judy Hopps!";
+                resultImg.src = "zootopia/zootopia (4).png"; 
+            } else if (score >= 8) {
+                comment.innerText = "🦊 Awesome job! You're as clever and sharp as Nick Wilde!";
+                resultImg.src = "zootopia/zootopia (3).png";
+            } else if (score >= 5) {
+                comment.innerText = "🐢 Not bad! Keep practising and you'll outpace Flash in no time!";
+                resultImg.src = "zootopia/zootopia (1).png";
+            } else {
+                comment.innerText = "🔍 Review your Science notes a little more—you'll crack every case next time!";
+                resultImg.src = "zootopia/zootopia (9).png";
+            }
+        }
+
+        function restartQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            document.getElementById("quiz-screen").style.display = "block";
+            document.getElementById("result-screen").style.display = "none";
+            initRandomQuestions();
+            loadQuestion();
+        }
+
+        window.onload = function() {
+            initRandomQuestions();
+            loadQuestion();
+        };
+    </script>
+</body>
+</html>
