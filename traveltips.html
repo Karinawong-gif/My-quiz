@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>保單整合摘要及救命紙製作系統</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 載入 Google Fonts Noto Sans TC & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                    },
+                    colors: {
+                        brandBlue: '#2952D9',
+                        brandTeal: '#5BE2D6',
+                        brandTealLight: '#8DF2E8',
+                        brandRed: '#C83750',
+                        brandDark: '#1E293B'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #F1F5F9;
+            color: #1E293B;
+        }
+
+        /* 模擬圖一右側紅色書籤形狀徽章 */
+        .policy-badge-shape {
+            border-top-left-radius: 14px;
+            border-bottom-right-radius: 14px;
+            border-top-right-radius: 4px;
+            border-bottom-left-radius: 4px;
+        }
+
+        /* 模擬圖一左側青綠色漸層名片背景 */
+        .advisor-card-bg {
+            background: linear-gradient(135deg, #8CF3E9 0%, #68E8DC 100%);
+        }
+
+        /* 模擬圖一右側青綠色統計背景 */
+        .stats-card-bg {
+            background: linear-gradient(135deg, #52E3D6 0%, #3ED6C8 100%);
+        }
+
+        /* 列印專用 CSS 優化 (A4 救命紙輸出) */
+        @media print {
+            body {
+                background-color: #FFFFFF !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-container {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+            }
+            .emergency-content {
+                display: block !important;
+                max-height: none !important;
+                opacity: 1 !important;
+            }
+            .page-break-inside-avoid {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-12">
+
+    <!-- 頂部系統操作列 (列印時隱藏) -->
+    <header class="no-print bg-slate-900 text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-lg bg-gradient-to-tr from-blue-600 to-teal-400 flex items-center justify-center text-white font-bold shadow">
+                    <i class="fa-solid fa-shield-heart text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-wide leading-tight">保單整合摘要及救命紙系統</h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">專業理財顧問專用 • 支援即時 QR Code 上載及一鍵匯出 PDF</p>
+                </div>
+            </div>
+
+            <!-- 模式切換與操作按鈕 -->
+            <div class="flex items-center gap-2">
+                <div class="bg-slate-800 p-1 rounded-lg flex text-xs sm:text-sm font-medium border border-slate-700">
+                    <button id="btnModeEdit" onclick="setMode('edit')" class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 bg-blue-600 text-white shadow">
+                        <i class="fa-solid fa-pen-to-square"></i>
+                        <span>顧問編輯</span>
+                    </button>
+                    <button id="btnModePreview" onclick="setMode('preview')" class="px-3 py-1.5 rounded-md transition flex items-center gap-1.5 text-slate-300 hover:text-white">
+                        <i class="fa-solid fa-eye"></i>
+                        <span>客戶預覽</span>
+                    </button>
+                </div>
+
+                <button onclick="printDocument()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-print"></i>
+                    <span class="hidden sm:inline">列印 / 儲存 PDF</span>
+                    <span class="sm:hidden">列印</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 提示訊息 Toast -->
+    <div id="toastMsg" class="no-print fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+        <i class="fa-solid fa-circle-check text-teal-400 text-base"></i>
+        <span id="toastText">資料已自動儲存</span>
+    </div>
+
+    <!-- 主內容區 -->
+    <main class="max-w-6xl mx-auto px-3 sm:px-6 pt-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- 左側：顧問編輯後台面板 (預覽模式與列印時隱藏) -->
+            <aside id="editorSidebar" class="no-print lg:col-span-5 space-y-5">
+                
+                <!-- 區塊 1：顧問與客戶基本資料 + QR Code 上載 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                        <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center text-xs font-bold">1</span>
+                            客戶及顧問電子名片設定
+                        </h2>
+                        <button onclick="resetDemoData()" class="text-xs text-slate-400 hover:text-blue-600 underline" title="重設為預設範例">
+                            重設範例
+                        </button>
+                    </div>
+
+                    <div class="space-y-3.5 text-sm">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">客戶姓名 (顯示於頂部藍色橫幅)</label>
+                            <input type="text" id="inputClientName" oninput="updateProfile()" placeholder="例如：Amy" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none font-medium">
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">顧問姓名</label>
+                                <input type="text" id="inputAdvisorName" oninput="updateProfile()" placeholder="例如：Callum Yip" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">聯絡電話</label>
+                                <input type="text" id="inputPhone" oninput="updateProfile()" placeholder="+852 62303733" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">WhatsApp 號碼</label>
+                                <input type="text" id="inputWhatsapp" oninput="updateProfile()" placeholder="+852 62303733" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">WeChat ID</label>
+                                <input type="text" id="inputWechat" oninput="updateProfile()" placeholder="Kityip118" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">電郵地址</label>
+                            <input type="email" id="inputEmail" oninput="updateProfile()" placeholder="callumyip@portfoplus.com" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <!-- QR Code 圖片上載區 -->
+                        <div class="pt-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1.5">上載顧問專屬 QR Code (支援 JPG / PNG)</label>
+                            <div class="flex items-center gap-3">
+                                <label class="flex-1 flex flex-col items-center justify-center border-2 border-dashed border-teal-400 bg-teal-50/50 hover:bg-teal-50 rounded-xl p-3 cursor-pointer transition">
+                                    <i class="fa-solid fa-qrcode text-teal-600 text-xl mb-1"></i>
+                                    <span class="text-xs font-semibold text-teal-800">點擊選擇 QR Code 圖片</span>
+                                    <span class="text-[11px] text-slate-500">建議使用正方形清晰二維碼</span>
+                                    <input type="file" id="qrUploadInput" accept="image/*" onchange="handleQrUpload(event)" class="hidden">
+                                </label>
+                                <button type="button" onclick="clearQrImage()" class="px-3 py-2 text-xs text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-lg transition" title="恢復預設範例 QR Code">
+                                    重設圖片
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 區塊 2：新增 / 編輯保單資料 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                        <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xs font-bold">2</span>
+                            <span id="formPolicyTitle">新增保單資料</span>
+                        </h2>
+                        <span class="text-xs text-slate-400">自動帶出保險公司熱線</span>
+                    </div>
+
+                    <form id="policyForm" onsubmit="savePolicy(event)" class="space-y-3.5 text-sm">
+                        <input type="hidden" id="editPolicyId" value="">
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">保險公司 *</label>
+                            <select id="selectInsurer" onchange="onInsurerChange()" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white font-medium">
+                                <option value="友邦 AIA">友邦 AIA</option>
+                                <option value="保誠 Prudential">保誠 Prudential</option>
+                                <option value="宏利 Manulife">宏利 Manulife</option>
+                                <option value="安盛 AXA">安盛 AXA</option>
+                                <option value="富衛 FWD">富衛 FWD</option>
+                                <option value="永明 Sun Life">永明 Sun Life</option>
+                                <option value="萬通 YF Life">萬通 YF Life</option>
+                                <option value="中國人壽 China Life">中國人壽 China Life</option>
+                                <option value="中銀人壽 BOC Life">中銀人壽 BOC Life</option>
+                                <option value="匯豐保險 HSBC Life">匯豐保險 HSBC Life</option>
+                                <option value="忠意 Generali">忠意 Generali</option>
+                                <option value="蘇黎世 Zurich">蘇黎世 Zurich</option>
+                                <option value="其他保險公司">其他保險公司</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">保單名稱 *</label>
+                                <input type="text" id="inputPolicyName" required placeholder="例如：愛無憂" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">保障類別 *</label>
+                                <select id="selectCategory" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="人壽">人壽</option>
+                                    <option value="醫療">醫療</option>
+                                    <option value="危疾">危疾</option>
+                                    <option value="其他">其他 (意外/儲蓄/家居)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">計劃類型 *</label>
+                                <select id="selectPlanType" required class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                    <option value="基本計劃">基本計劃 (計入總數)</option>
+                                    <option value="附加保障">附加保障 (Rider)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">性質標籤</label>
+                                <input type="text" id="inputSubType" value="保障" placeholder="例如：保障 / 儲蓄 / 醫療" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">保障簡介 / 備註 (自動帶出或手動輸入)</label>
+                            <textarea id="inputPolicyDesc" rows="2" placeholder="輸入簡短保障重點，例如：終身人壽及儲蓄保障，身故賠償..." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none text-xs"></textarea>
+                        </div>
+
+                        <!-- 自動帶出的熱線區域 -->
+                        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-phone-volume text-blue-600 mr-1"></i>保險公司熱線 (已自動帶出)</span>
+                                <span class="text-[11px] text-slate-400">可手動修改</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">客戶服務熱線</label>
+                                    <input type="text" id="inputCsHotline" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white text-xs font-medium text-blue-700">
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] text-slate-500 mb-0.5">24小時緊急熱線</label>
+                                    <input type="text" id="inputEmergencyHotline" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white text-xs font-medium text-rose-700">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] text-slate-500 mb-0.5">客戶服務電郵</label>
+                                <input type="text" id="inputInsurerEmail" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white text-xs text-slate-600">
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2 pt-1">
+                            <button type="submit" id="btnSubmitPolicy" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-plus"></i>
+                                <span>加入保單至救命紙</span>
+                            </button>
+                            <button type="button" id="btnCancelEdit" onclick="cancelEditPolicy()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-2.5 px-3 rounded-xl transition">
+                                取消
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- 區塊 3：已加入保單快速管理列表 -->
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                    <h3 class="font-bold text-slate-800 text-sm mb-3 flex items-center justify-between">
+                        <span>已加入保單列表 (<span id="sidebarPolicyCount">0</span>)</span>
+                        <span class="text-xs font-normal text-slate-400">可點擊編輯或刪除</span>
+                    </h3>
+                    <div id="sidebarPolicyList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                        <!-- 動態生成 -->
+                    </div>
+                </div>
+
+            </aside>
+
+            <!-- 右側：救命紙預覽及列印輸出區 (參考圖一及圖二設計) -->
+            <section id="previewSection" class="lg:col-span-7 print-container w-full">
+                
+                <!-- 救命紙主紙張容器 -->
+                <div class="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden p-5 sm:p-8 print:p-4 print:border-none print:shadow-none">
+                    
+                    <!-- 頂部：左右分欄 (參考圖一上半部) -->
+                    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6 page-break-inside-avoid">
+                        
+                        <!-- 左側：客戶姓名藍色橫幅 + 顧問電子名片卡 (佔 7 欄) -->
+                        <div class="md:col-span-7 flex flex-col">
+                            <!-- 頂部藍色標題橫幅 -->
+                            <div class="bg-[#2855D8] text-white text-center py-2.5 px-4 rounded-t-xl font-bold text-xl tracking-wide shadow-sm">
+                                <span id="displayClientName">Amy</span>
+                            </div>
+                            
+                            <!-- 青綠色顧問電子名片卡 -->
+                            <div class="advisor-card-bg rounded-b-xl p-4 flex items-center justify-between gap-3 flex-1 shadow-sm border border-teal-300/60">
+                                <!-- 顧問資料 -->
+                                <div class="space-y-1.5 min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="text-xs font-bold text-slate-700">顧問</span>
+                                        <span class="bg-[#2855D8] text-white text-[10px] font-bold px-2 py-0.5 rounded-full">電子名片</span>
+                                    </div>
+                                    <div id="displayAdvisorName" class="font-extrabold text-lg text-slate-900 truncate">
+                                        Callum Yip
+                                    </div>
+                                    
+                                    <div class="space-y-1 text-xs pt-0.5">
+                                        <a id="linkPhone" href="tel:+85262303733" class="flex items-center gap-2 text-slate-800 hover:text-blue-800 font-medium truncate">
+                                            <span class="w-4 h-4 rounded-full bg-[#2855D8] text-white flex items-center justify-center text-[9px] shrink-0">
+                                                <i class="fa-solid fa-phone"></i>
+                                            </span>
+                                            <span id="displayPhone" class="underline decoration-slate-500">+852 62303733</span>
+                                        </a>
+                                        
+                                        <a id="linkWhatsapp" href="https://wa.me/85262303733" target="_blank" class="flex items-center gap-2 text-slate-800 hover:text-emerald-800 font-medium truncate">
+                                            <span class="w-4 h-4 rounded-full bg-[#16A34A] text-white flex items-center justify-center text-[10px] shrink-0">
+                                                <i class="fa-brands fa-whatsapp"></i>
+                                            </span>
+                                            <span id="displayWhatsapp" class="underline decoration-slate-500">+852 62303733</span>
+                                        </a>
+
+                                        <div class="flex items-center gap-2 text-slate-800 font-medium truncate">
+                                            <span class="w-4 h-4 rounded-full bg-[#0284C7] text-white flex items-center justify-center text-[9px] shrink-0">
+                                                <i class="fa-brands fa-weixin"></i>
+                                            </span>
+                                            <span id="displayWechat">Kityip118</span>
+                                        </div>
+
+                                        <a id="linkEmail" href="mailto:callumyip@portfoplus.com" class="flex items-center gap-2 text-slate-800 hover:text-blue-800 font-medium truncate">
+                                            <span class="w-4 h-4 rounded-full bg-[#2855D8] text-white flex items-center justify-center text-[9px] shrink-0">
+                                                <i class="fa-solid fa-envelope"></i>
+                                            </span>
+                                            <span id="displayEmail" class="underline decoration-slate-500 truncate">callumyip@portfoplus.com</span>
+                                        </a>
+                                    </div>
+                                </div>
+
+                                <!-- 右側 QR Code 展示框 -->
+                                <div class="flex flex-col items-center shrink-0">
+                                    <div class="bg-white p-1.5 rounded-lg shadow-sm border border-teal-200 w-24 h-24 sm:w-28 sm:h-28 flex items-center justify-center overflow-hidden">
+                                        <img id="displayQrImage" src="" alt="顧問 QR Code" class="w-full h-full object-contain">
+                                    </div>
+                                    <div class="mt-1.5 bg-white/90 text-[#2855D8] border border-blue-200 text-[10px] font-bold px-2 py-0.5 rounded shadow-xs text-center">
+                                        推薦親友免費製作
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右側：保單統計儀表板 + 藍色按鈕 (佔 5 欄) -->
+                        <div class="md:col-span-5 flex flex-col justify-between gap-2.5">
+                            <!-- 青綠色統計卡片 -->
+                            <div class="stats-card-bg rounded-xl p-4 flex items-center justify-between flex-1 shadow-sm border border-teal-300/60">
+                                <!-- 大字體基本計劃總數 -->
+                                <div class="flex flex-col items-center justify-center pl-2 pr-3 border-r border-teal-600/20">
+                                    <div class="flex items-center gap-1.5">
+                                        <span id="statTotalBasic" class="text-5xl sm:text-6xl font-black text-slate-900 leading-none">3</span>
+                                        <span class="text-2xl font-bold text-slate-700">-</span>
+                                    </div>
+                                    <span class="text-xs font-bold text-slate-800 mt-1.5 tracking-wider">基本計劃</span>
+                                </div>
+
+                                <!-- 四大保障分類計數 -->
+                                <div class="flex-1 pl-3 space-y-1.5 text-sm font-bold text-slate-900">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span id="statLife" class="text-lg font-extrabold w-5 text-center">1</span>
+                                            <i class="fa-solid fa-people-roof text-emerald-700 text-xs w-4 text-center"></i>
+                                            <span class="text-xs text-slate-800">人壽</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span id="statMedical" class="text-lg font-extrabold w-5 text-center">0</span>
+                                            <i class="fa-solid fa-file-medical text-blue-700 text-xs w-4 text-center"></i>
+                                            <span class="text-xs text-slate-800">醫療</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span id="statCritical" class="text-lg font-extrabold w-5 text-center">1</span>
+                                            <i class="fa-solid fa-heart-pulse text-rose-600 text-xs w-4 text-center"></i>
+                                            <span class="text-xs text-slate-800">危疾</span>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-2">
+                                            <span id="statOther" class="text-lg font-extrabold w-5 text-center">1</span>
+                                            <i class="fa-solid fa-chart-simple text-indigo-700 text-xs w-4 text-center"></i>
+                                            <span class="text-xs text-slate-800">其他</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 底部藍色操作按鈕 -->
+                            <button onclick="printDocument()" class="w-full bg-[#2855D8] hover:bg-blue-700 text-white font-bold py-2.5 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm cursor-pointer">
+                                <i class="fa-solid fa-hand-pointer"></i>
+                                <span>免費製作救命紙 / 列印 PDF</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 溫馨提示語句 (參考圖一中間) -->
+                    <div class="text-center py-4 border-b-2 border-slate-300 mb-6 page-break-inside-avoid">
+                        <p class="text-slate-800 font-bold text-base sm:text-lg leading-relaxed">
+                            特意為你製作的，給你家人好好保管。立即掃描QR Code，讓我為你摯愛整合保單。
+                        </p>
+                    </div>
+
+                    <!-- 保單整合列表區 (參考圖一下半部) -->
+                    <div id="policyCardsContainer" class="space-y-5 mb-8">
+                        <!-- 由 JavaScript 動態渲染每間保險公司的保單卡片 -->
+                    </div>
+
+                    <!-- 分隔線 -->
+                    <div class="border-t-2 border-slate-300 my-6"></div>
+
+                    <!-- 底部緊急資訊區 (參考圖二) -->
+                    <div class="page-break-inside-avoid">
+                        <div class="flex items-center justify-center mb-4">
+                            <button type="button" onclick="toggleEmergencySection()" class="text-[#2855D8] hover:text-blue-800 font-bold text-sm sm:text-base flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-globe"></i>
+                                <span>查看旅行緊急資訊</span>
+                                <i id="emergencyChevron" class="fa-solid fa-chevron-up text-xs ml-1 transition-transform"></i>
+                            </button>
+                        </div>
+
+                        <div id="emergencyContent" class="emergency-content space-y-6 text-sm text-slate-800 max-w-xl mx-auto">
+                            
+                            <!-- 緊急熱線 -->
+                            <div>
+                                <h4 class="text-center font-bold text-base text-slate-900 mb-3 flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-phone-volume text-slate-700"></i>
+                                    <span>緊急熱線</span>
+                                </h4>
+                                <ul class="space-y-2 text-xs sm:text-sm">
+                                    <li class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                                            香港政府協助香港居民號碼
+                                        </span>
+                                        <a href="tel:+8521868" class="font-bold text-[#2855D8] hover:underline">+852 1868</a>
+                                    </li>
+                                    <li class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                                            中國公民全球緊急號碼
+                                        </span>
+                                        <a href="tel:+861012308" class="font-bold text-[#2855D8] hover:underline">+86 1012308</a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- 全球緊急支援服務 -->
+                            <div>
+                                <h4 class="text-center font-bold text-base text-slate-900 mb-1 flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-life-ring text-slate-700"></i>
+                                    <span>全球緊急支援服務</span>
+                                </h4>
+                                <p class="text-center text-xs text-slate-500 mb-3">各保險公司的緊急支援或有不同，請先查看保單資料</p>
+                                <ul class="space-y-2 text-xs sm:text-sm">
+                                    <li class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800"></span>
+                                            國際SOS (香港) 有限公司
+                                        </span>
+                                        <a href="tel:+85225289900" class="font-bold text-[#2855D8] hover:underline">+852 25289900</a>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- 主要城市緊急號碼 -->
+                            <div>
+                                <h4 class="text-center font-bold text-base text-slate-900 mb-3 flex items-center justify-center gap-2">
+                                    <i class="fa-solid fa-location-dot text-slate-700"></i>
+                                    <span>主要城市緊急號碼</span>
+                                </h4>
+                                <ul class="space-y-2 text-xs sm:text-sm">
+                                    <li class="flex items-start justify-between gap-4 border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800 shrink-0"></span>
+                                            香港，新加坡，澳門，馬來西亞，英國
+                                        </span>
+                                        <span class="font-bold text-[#2855D8] shrink-0">999</span>
+                                    </li>
+                                    <li class="flex items-start justify-between gap-4 border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800 shrink-0"></span>
+                                            中國，台灣，日本
+                                        </span>
+                                        <span class="font-bold text-[#2855D8] shrink-0">110</span>
+                                    </li>
+                                    <li class="flex items-start justify-between gap-4 border-b border-slate-100 pb-1.5">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800 shrink-0"></span>
+                                            泰國，菲律賓，加拿大，美國
+                                        </span>
+                                        <span class="font-bold text-[#2855D8] shrink-0">911</span>
+                                    </li>
+                                    <li class="flex items-start justify-between gap-4 pb-1">
+                                        <span class="flex items-center gap-2 font-medium text-slate-700">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-slate-800 shrink-0"></span>
+                                            德國，法國，意大利，瑞士，西班牙，澳洲，新西蘭，韓國
+                                        </span>
+                                        <span class="font-bold text-[#2855D8] shrink-0">112</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- 確認刪除 Modal (取代原生 confirm) -->
+    <div id="confirmModal" class="no-print fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl">
+            <h3 class="font-bold text-lg text-slate-900 mb-2" id="confirmTitle">確認操作</h3>
+            <p class="text-sm text-slate-600 mb-5" id="confirmMessage">確定要執行此操作嗎？</p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100">取消</button>
+                <button id="confirmActionBtn" class="px-4 py-2 rounded-lg text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 香港主要保險公司內建資料庫 (自動帶出熱線與簡介)
+        // ==========================================
+        const INSURER_DATABASE = {
+            "友邦 AIA": {
+                shortName: "友邦",
+                csHotline: "+852 2232 8888",
+                emergencyHotline: "+852 2200 6622",
+                email: "hk.customer@aia.com",
+                defaultDesc: "提供全面人壽、醫療及危疾保障，設有24小時全球緊急支援及理賠服務。"
+            },
+            "保誠 Prudential": {
+                shortName: "保誠",
+                csHotline: "+852 2281 1333",
+                emergencyHotline: "+852 2861 9235",
+                email: "service@prudential.com.hk",
+                defaultDesc: "涵蓋終身人壽、危疾及自願醫保計劃，支援跨境醫療及緊急支援熱線。"
+            },
+            "宏利 Manulife": {
+                shortName: "宏利",
+                csHotline: "+852 2108 1188",
+                emergencyHotline: "+852 2200 6688",
+                email: "service_hk@manulife.com",
+                defaultDesc: "全面健康、危疾及退休儲蓄方案，提供特設醫療網絡及24小時緊急援助。"
+            },
+            "安盛 AXA": {
+                shortName: "安盛",
+                csHotline: "+852 2802 2812",
+                emergencyHotline: "+852 2861 9285",
+                email: "cs@axa.com.hk",
+                defaultDesc: "提供多元化醫療、人壽及財富管理保障，附設24小時全球緊急醫療支援。"
+            },
+            "富衛 FWD": {
+                shortName: "富衛",
+                csHotline: "+852 3123 3123",
+                emergencyHotline: "+852 8120 9066",
+                email: "cs.hk@fwd.com",
+                defaultDesc: "靈活人壽、危疾及全數賠償醫療保障，提供24小時專屬客戶及緊急支援。"
+            },
+            "永明 Sun Life": {
+                shortName: "永明",
+                csHotline: "+852 2103 8928",
+                emergencyHotline: "+852 2862 0128",
+                email: "cs_hk@sunlife.com",
+                defaultDesc: "專注長遠財富累積、人壽及健康保障，提供全天候全球緊急支援服務。"
+            },
+            "萬通 YF Life": {
+                shortName: "萬通",
+                csHotline: "+852 2533 5555",
+                emergencyHotline: "+852 2861 9208",
+                email: "cs@yflife.com",
+                defaultDesc: "提供年金、終身人壽及全面醫療危疾保障，設有24小時全球緊急援助。"
+            },
+            "中國人壽 China Life": {
+                shortName: "中國人壽",
+                csHotline: "+852 3999 5519",
+                emergencyHotline: "+852 2200 6633",
+                email: "cs@chinalife.com.hk",
+                defaultDesc: "中港跨境人壽、儲蓄及醫療保障方案，提供全天候客戶諮詢及緊急支援。"
+            },
+            "中銀人壽 BOC Life": {
+                shortName: "中銀人壽",
+                csHotline: "+852 2860 0688",
+                emergencyHotline: "+852 2861 9266",
+                email: "cs@boclife.com.hk",
+                defaultDesc: "全面人壽及儲蓄保險計劃，配合24小時全球緊急醫療及旅遊支援熱線。"
+            },
+            "匯豐保險 HSBC Life": {
+                shortName: "匯豐保險",
+                csHotline: "+852 2583 8000",
+                emergencyHotline: "+852 2200 6611",
+                email: "hsbclife@hsbc.com.hk",
+                defaultDesc: "提供人壽、醫療及退休保障方案，設有專屬客戶服務及緊急支援熱線。"
+            },
+            "忠意 Generali": {
+                shortName: "忠意",
+                csHotline: "+852 3187 6888",
+                emergencyHotline: "+852 2861 9222",
+                email: "cs@generali.com.hk",
+                defaultDesc: "國際級人壽、危疾及高端醫療保障，提供24小時全球緊急支援熱線。"
+            },
+            "蘇黎世 Zurich": {
+                shortName: "蘇黎世",
+                csHotline: "+852 2968 2288",
+                emergencyHotline: "+852 2886 3977",
+                email: "enquiry@hk.zurich.com",
+                defaultDesc: "提供一般保險、旅遊、家居及人壽保障，24小時全天候緊急支援服務。"
+            },
+            "其他保險公司": {
+                shortName: "其他保險公司",
+                csHotline: "+852 0000 0000",
+                emergencyHotline: "+852 0000 0000",
+                email: "service@insurer.com.hk",
+                defaultDesc: "請參閱保單合約上的最新保障條款及客戶服務聯絡資料。"
+            }
+        };
+
+        // 預設向量 QR Code SVG (當顧問未上載圖片時顯示)
+        const DEFAULT_QR_SVG = `data:image/svg+xml;utf8,${encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+                <rect width="120" height="120" fill="#ffffff"/>
+                <g fill="#111827">
+                    <path d="M10,10 h30 v30 h-30 z M15,15 v20 h20 v-20 z M20,20 h10 v10 h-10 z"/>
+                    <path d="M80,10 h30 v30 h-30 z M85,15 v20 h20 v-20 z M90,20 h10 v10 h-10 z"/>
+                    <path d="M10,80 h30 v30 h-30 z M15,85 v20 h20 v-20 z M20,90 h10 v10 h-10 z"/>
+                    <rect x="48" y="12" width="6" height="6"/><rect x="60" y="12" width="12" height="6"/>
+                    <rect x="48" y="24" width="12" height="6"/><rect x="66" y="30" width="6" height="12"/>
+                    <rect x="12" y="48" width="12" height="6"/><rect x="30" y="48" width="6" height="12"/>
+                    <rect x="18" y="62" width="18" height="6"/><rect x="48" y="66" width="6" height="12"/>
+                    <rect x="80" y="48" width="12" height="6"/><rect x="98" y="48" width="12" height="12"/>
+                    <rect x="80" y="66" width="6" height="12"/><rect x="92" y="72" width="18" height="6"/>
+                    <rect x="48" y="84" width="12" height="6"/><rect x="66" y="84" width="6" height="18"/>
+                    <rect x="80" y="90" width="12" height="12"/><rect x="98" y="96" width="12" height="14"/>
+                </g>
+                <circle cx="60" cy="60" r="11" fill="#2855D8"/>
+                <text x="60" y="64" font-family="Arial" font-size="11" font-weight="bold" fill="#ffffff" text-anchor="middle">P</text>
+            </svg>
+        `)}`;
+
+        // 預設範例資料 (參考圖一 Amy & Callum Yip)
+        const DEFAULT_DATA = {
+            profile: {
+                clientName: "Amy",
+                advisorName: "Callum Yip",
+                phone: "+852 62303733",
+                whatsapp: "+852 62303733",
+                wechat: "Kityip118",
+                email: "callumyip@portfoplus.com",
+                qrImage: DEFAULT_QR_SVG
+            },
+            policies: [
+                {
+                    id: "p1",
+                    insurer: "友邦 AIA",
+                    name: "愛無憂",
+                    category: "人壽",
+                    planType: "基本計劃",
+                    subType: "保障",
+                    desc: "終身人壽及儲蓄保障計劃，提供穩定長遠回報及身故賠償。",
+                    csHotline: "+852 2232 8888",
+                    emergencyHotline: "+852 2200 6622",
+                    email: "hk.customer@aia.com"
+                },
+                {
+                    id: "p2",
+                    insurer: "保誠 Prudential",
+                    name: "危疾首護保",
+                    category: "危疾",
+                    planType: "基本計劃",
+                    subType: "保障",
+                    desc: "涵蓋多種嚴重及早期危疾保障，提供多重賠償及支援。",
+                    csHotline: "+852 2281 1333",
+                    emergencyHotline: "+852 2861 9235",
+                    email: "service@prudential.com.hk"
+                },
+                {
+                    id: "p3",
+                    insurer: "安盛 AXA",
+                    name: "卓越豐盛儲蓄計劃",
+                    category: "其他",
+                    planType: "基本計劃",
+                    subType: "儲蓄",
+                    desc: "中長線財富增值及退休規劃方案。",
+                    csHotline: "+852 2802 2812",
+                    emergencyHotline: "+852 2861 9285",
+                    email: "cs@axa.com.hk"
+                }
+            ]
+        };
+
+        const STORAGE_KEY = "portfoplus_policy_summary_v1";
+        let appState = null;
+        let emergencyExpanded = true;
+
+        // ==========================================
+        // 2. 初始化與 LocalStorage 讀寫
+        // ==========================================
+        function initApp() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                try {
+                    appState = JSON.parse(saved);
+                } catch (e) {
+                    appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                }
+            } else {
+                appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            }
+
+            // 填充左側表單
+            populateProfileInputs();
+            onInsurerChange(); // 初始化預設保險公司熱線
+            renderAll();
+        }
+
+        function saveState(showNotify = true) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showNotify) showToast("資料已自動儲存");
+            } catch (e) {
+                showToast("儲存空間已滿，建議壓縮 QR Code 圖片");
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastMsg");
+            document.getElementById("toastText").textContent = msg;
+            toast.classList.remove("translate-y-20", "opacity-0");
+            clearTimeout(window.toastTimer);
+            window.toastTimer = setTimeout(() => {
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 2200);
+        }
+
+        // ==========================================
+        // 3. 模式切換 (顧問編輯 vs 客戶預覽)
+        // ==========================================
+        function setMode(mode) {
+            const sidebar = document.getElementById("editorSidebar");
+            const preview = document.getElementById("previewSection");
+            const btnEdit = document.getElementById("btnModeEdit");
+            const btnPreview = document.getElementById("btnModePreview");
+
+            if (mode === "edit") {
+                sidebar.classList.remove("hidden");
+                preview.classList.remove("lg:col-span-12", "max-w-3xl", "mx-auto");
+                preview.classList.add("lg:col-span-7");
+                
+                btnEdit.className = "px-3 py-1.5 rounded-md transition flex items-center gap-1.5 bg-blue-600 text-white shadow";
+                btnPreview.className = "px-3 py-1.5 rounded-md transition flex items-center gap-1.5 text-slate-300 hover:text-white";
+            } else {
+                sidebar.classList.add("hidden");
+                preview.classList.remove("lg:col-span-7");
+                preview.classList.add("lg:col-span-12", "max-w-3xl", "mx-auto");
+
+                btnPreview.className = "px-3 py-1.5 rounded-md transition flex items-center gap-1.5 bg-blue-600 text-white shadow";
+                btnEdit.className = "px-3 py-1.5 rounded-md transition flex items-center gap-1.5 text-slate-300 hover:text-white";
+            }
+        }
+
+        // ==========================================
+        // 4. 顧問名片與 QR Code 上載處理
+        // ==========================================
+        function populateProfileInputs() {
+            const p = appState.profile;
+            document.getElementById("inputClientName").value = p.clientName || "";
+            document.getElementById("inputAdvisorName").value = p.advisorName || "";
+            document.getElementById("inputPhone").value = p.phone || "";
+            document.getElementById("inputWhatsapp").value = p.whatsapp || "";
+            document.getElementById("inputWechat").value = p.wechat || "";
+            document.getElementById("inputEmail").value = p.email || "";
+        }
+
+        function updateProfile() {
+            appState.profile.clientName = document.getElementById("inputClientName").value;
+            appState.profile.advisorName = document.getElementById("inputAdvisorName").value;
+            appState.profile.phone = document.getElementById("inputPhone").value;
+            appState.profile.whatsapp = document.getElementById("inputWhatsapp").value;
+            appState.profile.wechat = document.getElementById("inputWechat").value;
+            appState.profile.email = document.getElementById("inputEmail").value;
+
+            renderProfile();
+            saveState(false);
+        }
+
+        function handleQrUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                // 使用 Canvas 適度壓縮圖片以確保 LocalStorage 穩定儲存
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement("canvas");
+                    const maxSize = 400;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > maxSize) {
+                            height *= maxSize / width;
+                            width = maxSize;
+                        }
+                    } else {
+                        if (height > maxSize) {
+                            width *= maxSize / height;
+                            height = maxSize;
+                        }
+                    }
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext("2d");
+                    ctx.fillStyle = "#FFFFFF";
+                    ctx.fillRect(0, 0, width, height);
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    appState.profile.qrImage = canvas.toDataURL("image/png");
+                    renderProfile();
+                    saveState(true);
+                    showToast("顧問 QR Code 已成功上載並更新！");
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearQrImage() {
+            appState.profile.qrImage = DEFAULT_QR_SVG;
+            document.getElementById("qrUploadInput").value = "";
+            renderProfile();
+            saveState(true);
+            showToast("已恢復預設範例 QR Code");
+        }
+
+        function renderProfile() {
+            const p = appState.profile;
+            document.getElementById("displayClientName").textContent = p.clientName || "尊貴客戶";
+            document.getElementById("displayAdvisorName").textContent = p.advisorName || "理財顧問";
+            
+            const phone = p.phone || "";
+            document.getElementById("displayPhone").textContent = phone;
+            document.getElementById("linkPhone").href = "tel:" + phone.replace(/\s+/g, "");
+
+            const wa = p.whatsapp || "";
+            document.getElementById("displayWhatsapp").textContent = wa;
+            const waClean = wa.replace(/[^0-9]/g, "");
+            document.getElementById("linkWhatsapp").href = waClean ? `https://wa.me/${waClean}` : "#";
+
+            document.getElementById("displayWechat").textContent = p.wechat || "-";
+
+            const email = p.email || "";
+            document.getElementById("displayEmail").textContent = email;
+            document.getElementById("linkEmail").href = email ? `mailto:${email}` : "#";
+
+            document.getElementById("displayQrImage").src = p.qrImage || DEFAULT_QR_SVG;
+        }
+
+        // ==========================================
+        // 5. 保險公司自動帶出資料與保單 CRUD
+        // ==========================================
+        function onInsurerChange() {
+            const insurer = document.getElementById("selectInsurer").value;
+            const info = INSURER_DATABASE[insurer];
+            if (info) {
+                document.getElementById("inputCsHotline").value = info.csHotline;
+                document.getElementById("inputEmergencyHotline").value = info.emergencyHotline;
+                document.getElementById("inputInsurerEmail").value = info.email;
+                // 若簡介欄為空，自動填入該公司預設簡介
+                const descEl = document.getElementById("inputPolicyDesc");
+                if (!descEl.value || Object.values(INSURER_DATABASE).some(i => i.defaultDesc === descEl.value)) {
+                    descEl.value = info.defaultDesc;
+                }
+            }
+        }
+
+        function savePolicy(event) {
+            event.preventDefault();
+            const editId = document.getElementById("editPolicyId").value;
+
+            const policyObj = {
+                id: editId || "pol_" + Date.now(),
+                insurer: document.getElementById("selectInsurer").value,
+                name: document.getElementById("inputPolicyName").value.trim(),
+                category: document.getElementById("selectCategory").value,
+                planType: document.getElementById("selectPlanType").value,
+                subType: document.getElementById("inputSubType").value.trim() || "保障",
+                desc: document.getElementById("inputPolicyDesc").value.trim(),
+                csHotline: document.getElementById("inputCsHotline").value.trim(),
+                emergencyHotline: document.getElementById("inputEmergencyHotline").value.trim(),
+                email: document.getElementById("inputInsurerEmail").value.trim()
+            };
+
+            if (editId) {
+                const idx = appState.policies.findIndex(p => p.id === editId);
+                if (idx !== -1) appState.policies[idx] = policyObj;
+                showToast("保單資料已更新");
+            } else {
+                appState.policies.push(policyObj);
+                showToast("已新增保單至救命紙");
+            }
+
+            cancelEditPolicy();
+            renderAll();
+            saveState(false);
+        }
+
+        function editPolicy(id) {
+            const pol = appState.policies.find(p => p.id === id);
+            if (!pol) return;
+
+            document.getElementById("editPolicyId").value = pol.id;
+            document.getElementById("selectInsurer").value = pol.insurer;
+            document.getElementById("inputPolicyName").value = pol.name;
+            document.getElementById("selectCategory").value = pol.category;
+            document.getElementById("selectPlanType").value = pol.planType;
+            document.getElementById("inputSubType").value = pol.subType || "保障";
+            document.getElementById("inputPolicyDesc").value = pol.desc || "";
+            document.getElementById("inputCsHotline").value = pol.csHotline || "";
+            document.getElementById("inputEmergencyHotline").value = pol.emergencyHotline || "";
+            document.getElementById("inputInsurerEmail").value = pol.email || "";
+
+            document.getElementById("formPolicyTitle").textContent = "編輯保單資料";
+            document.getElementById("btnSubmitPolicy").innerHTML = `<i class="fa-solid fa-check"></i><span>儲存修改</span>`;
+            document.getElementById("btnCancelEdit").classList.remove("hidden");
+
+            // 捲動至表單頂部
+            document.getElementById("policyForm").scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function cancelEditPolicy() {
+            document.getElementById("editPolicyId").value = "";
+            document.getElementById("inputPolicyName").value = "";
+            document.getElementById("inputPolicyDesc").value = "";
+            document.getElementById("formPolicyTitle").textContent = "新增保單資料";
+            document.getElementById("btnSubmitPolicy").innerHTML = `<i class="fa-solid fa-plus"></i><span>加入保單至救命紙</span>`;
+            document.getElementById("btnCancelEdit").classList.add("hidden");
+            onInsurerChange();
+        }
+
+        function deletePolicy(id) {
+            openConfirmModal("刪除保單", "確定要從救命紙中移除這張保單嗎？", () => {
+                appState.policies = appState.policies.filter(p => p.id !== id);
+                if (document.getElementById("editPolicyId").value === id) {
+                    cancelEditPolicy();
+                }
+                renderAll();
+                saveState(true);
+            });
+        }
+
+        // ==========================================
+        // 6. 渲染統計數字、右側救命紙列表與左側管理列表
+        // ==========================================
+        function renderAll() {
+            renderProfile();
+            renderStats();
+            renderPolicyCards();
+            renderSidebarList();
+        }
+
+        function renderStats() {
+            // 只計算「基本計劃」的數量 (或可依需求調整)
+            const basicPolicies = appState.policies.filter(p => p.planType === "基本計劃");
+            
+            const totalBasic = basicPolicies.length;
+            const lifeCount = basicPolicies.filter(p => p.category === "人壽").length;
+            const medicalCount = basicPolicies.filter(p => p.category === "醫療").length;
+            const criticalCount = basicPolicies.filter(p => p.category === "危疾").length;
+            const otherCount = basicPolicies.filter(p => p.category === "其他").length;
+
+            document.getElementById("statTotalBasic").textContent = totalBasic;
+            document.getElementById("statLife").textContent = lifeCount;
+            document.getElementById("statMedical").textContent = medicalCount;
+            document.getElementById("statCritical").textContent = criticalCount;
+            document.getElementById("statOther").textContent = otherCount;
+        }
+
+        function renderPolicyCards() {
+            const container = document.getElementById("policyCardsContainer");
+            
+            if (appState.policies.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-10 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400">
+                        <i class="fa-solid fa-folder-open text-3xl mb-2"></i>
+                        <p class="text-sm font-medium">暫未加入任何保單資料</p>
+                        <p class="text-xs mt-1">請在左側「新增保單資料」輸入客戶保單</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 依保險公司分組顯示 (若同一間公司有多張保單會自動整合在同一卡片內，完美還原圖一)
+            const grouped = {};
+            appState.policies.forEach(pol => {
+                if (!grouped[pol.insurer]) {
+                    grouped[pol.insurer] = [];
+                }
+                grouped[pol.insurer].push(pol);
+            });
+
+            let html = "";
+            Object.keys(grouped).forEach(insurerKey => {
+                const list = grouped[insurerKey];
+                const dbInfo = INSURER_DATABASE[insurerKey] || {};
+                const displayInsurerName = dbInfo.shortName || insurerKey;
+
+                const basicCount = list.filter(item => item.planType === "基本計劃").length;
+                const riderCount = list.filter(item => item.planType === "附加保障").length;
+
+                // 取該公司第一張保單的熱線作為該公司區塊顯示熱線
+                const csPhone = list[0].csHotline || dbInfo.csHotline || "";
+                const emPhone = list[0].emergencyHotline || dbInfo.emergencyHotline || "";
+                const csEmail = list[0].email || dbInfo.email || "";
+
+                // 保單明細列
+                const rowsHtml = list.map(item => `
+                    <div class="border-b border-slate-200/80 py-2.5 last:border-b-0">
+                        <div class="grid grid-cols-12 items-center text-sm font-bold text-slate-900">
+                            <div class="col-span-6 pr-2">
+                                <span>${escapeHtml(item.name)}</span>
+                                ${item.planType === "附加保障" ? '<span class="ml-1.5 text-[10px] bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded font-medium">附加</span>' : ''}
+                            </div>
+                            <div class="col-span-3 text-slate-800">${escapeHtml(item.category)}</div>
+                            <div class="col-span-3 text-slate-800">${escapeHtml(item.subType || "保障")}</div>
+                        </div>
+                        ${item.desc ? `<p class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtml(item.desc)}</p>` : ''}
+                    </div>
+                `).join("");
+
+                html += `
+                <div class="bg-[#F8FAFC] rounded-xl p-4 sm:p-5 border border-slate-200/90 shadow-xs relative overflow-hidden page-break-inside-avoid">
+                    <!-- 左側紅色直條標示 (參考圖一) -->
+                    <div class="absolute left-3 top-4 bottom-4 w-1.5 bg-[#C83750] rounded-full"></div>
+
+                    <div class="pl-4 flex flex-col sm:flex-row justify-between gap-4">
+                        <!-- 左側保單內容與熱線 -->
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-3">${escapeHtml(displayInsurerName)}</h3>
+
+                            <!-- 表頭 -->
+                            <div class="grid grid-cols-12 text-xs font-semibold text-slate-400 border-b border-slate-300 pb-1.5">
+                                <div class="col-span-6">保單名稱</div>
+                                <div class="col-span-3">保險</div>
+                                <div class="col-span-3">類型</div>
+                            </div>
+
+                            <!-- 保單列表 -->
+                            <div class="divide-y divide-slate-200">
+                                ${rowsHtml}
+                            </div>
+
+                            <!-- 底部熱線資訊 (參考圖一) -->
+                            <div class="mt-4 pt-2 border-t border-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                                <div>
+                                    <div class="text-slate-500 font-medium mb-0.5">客戶服務熱線</div>
+                                    <a href="tel:${csPhone.replace(/\s+/g, '')}" class="text-sm font-bold text-[#2855D8] underline hover:text-blue-800">
+                                        ${escapeHtml(csPhone)}
+                                    </a>
+                                    ${csEmail ? `<div class="text-[11px] text-slate-400 mt-0.5 truncate">${escapeHtml(csEmail)}</div>` : ''}
+                                </div>
+                                <div>
+                                    <div class="text-slate-500 font-medium mb-0.5">24小時緊急熱線</div>
+                                    <a href="tel:${emPhone.replace(/\s+/g, '')}" class="text-sm font-bold text-[#2855D8] underline hover:text-blue-800">
+                                        ${escapeHtml(emPhone)}
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 右側紅色數量標記徽章 (參考圖一) -->
+                        <div class="flex sm:flex-col justify-end sm:justify-center items-center shrink-0">
+                            <div class="bg-[#C83750] text-white policy-badge-shape w-28 sm:w-28 overflow-hidden shadow-sm text-center">
+                                <div class="py-2.5 px-2">
+                                    <div class="text-3xl font-black leading-none">${basicCount}</div>
+                                    <div class="text-xs font-bold mt-1">基本計劃</div>
+                                </div>
+                                <div class="bg-[#B02A42] py-1.5 px-2 border-t border-white/20 text-xs font-bold">
+                                    ${riderCount} 附加
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderSidebarList() {
+            const listEl = document.getElementById("sidebarPolicyList");
+            document.getElementById("sidebarPolicyCount").textContent = appState.policies.length;
+
+            if (appState.policies.length === 0) {
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">尚無保單</p>`;
+                return;
+            }
+
+            listEl.innerHTML = appState.policies.map(pol => `
+                <div class="flex items-center justify-between p-2.5 rounded-lg bg-slate-50 border border-slate-200 hover:border-blue-300 transition text-xs">
+                    <div class="min-w-0 pr-2">
+                        <div class="font-bold text-slate-800 truncate">${escapeHtml(pol.insurer)} - ${escapeHtml(pol.name)}</div>
+                        <div class="text-slate-500 text-[11px] mt-0.5">
+                            <span class="inline-block px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded mr-1">${escapeHtml(pol.category)}</span>
+                            <span>${escapeHtml(pol.planType)}</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="editPolicy('${pol.id}')" class="p-1.5 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded" title="編輯">
+                            <i class="fa-solid fa-pen"></i>
+                        </button>
+                        <button onclick="deletePolicy('${pol.id}')" class="p-1.5 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded" title="刪除">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join("");
+        }
+
+        // ==========================================
+        // 7. 緊急資訊摺疊、列印與輔助工具
+        // ==========================================
+        function toggleEmergencySection() {
+            const content = document.getElementById("emergencyContent");
+            const chevron = document.getElementById("emergencyChevron");
+            emergencyExpanded = !emergencyExpanded;
+
+            if (emergencyExpanded) {
+                content.classList.remove("hidden");
+                chevron.classList.remove("rotate-180");
+            } else {
+                content.classList.add("hidden");
+                chevron.classList.add("rotate-180");
+            }
+        }
+
+        function printDocument() {
+            // 列印前確保緊急資訊區已展開
+            const content = document.getElementById("emergencyContent");
+            content.classList.remove("hidden");
+            window.print();
+        }
+
+        function resetDemoData() {
+            openConfirmModal("重設範例資料", "確定要清除目前的修改並恢復為預設範例資料嗎？", () => {
+                appState = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                populateProfileInputs();
+                cancelEditPolicy();
+                renderAll();
+                saveState(true);
+            });
+        }
+
+        // 自訂確認對話框 (符合禁止使用 alert/confirm 規範)
+        let pendingConfirmCallback = null;
+        function openConfirmModal(title, msg, callback) {
+            document.getElementById("confirmTitle").textContent = title;
+            document.getElementById("confirmMessage").textContent = msg;
+            pendingConfirmCallback = callback;
+            const modal = document.getElementById("confirmModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById("confirmModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+            pendingConfirmCallback = null;
+        }
+
+        document.getElementById("confirmActionBtn").addEventListener("click", () => {
+            if (pendingConfirmCallback) pendingConfirmCallback();
+            closeConfirmModal();
+        });
+
+        function escapeHtml(str) {
+            if (!str) return "";
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // 啟動應用程式
+        window.addEventListener("DOMContentLoaded", initApp);
+    </script>
+</body>
+</html>
