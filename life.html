@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>人壽保障需求即場評估表</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans TC', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            bgCanvas: '#F5F6F8',
+            cardWhite: '#FFFFFF',
+            brandNavy: '#1E293B',
+            brandBlue: '#2563EB',
+            brandEmerald: '#059669',
+            brandAmber: '#D97706',
+            brandRose: '#E11D48',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 虛線輸入框設計，呼應原圖質感，Focus 時轉為實線高亮 */
+    .dashed-input {
+      background-color: #F8FAFC;
+      border: 1.5px dashed #CBD5E1;
+      border-radius: 12px;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      color: #0F172A;
+      font-weight: 600;
+    }
+    .dashed-input::placeholder {
+      color: #94A3B8;
+      font-weight: 400;
+    }
+    .dashed-input:focus {
+      outline: none;
+      background-color: #FFFFFF;
+      border: 1.5px solid #2563EB;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    /* 移除數字輸入上下箭咀 */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    /* 卡片微陰影與圓角 */
+    .eval-card {
+      background: #FFFFFF;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.8);
+    }
+    /* 快捷膠囊按鈕 */
+    .chip-btn {
+      font-size: 0.75rem;
+      padding: 0.3rem 0.65rem;
+      border-radius: 9999px;
+      background-color: #F1F5F9;
+      color: #475569;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .chip-btn:hover {
+      background-color: #E2E8F0;
+      color: #1E293B;
+    }
+    .chip-btn:active {
+      transform: scale(0.95);
+    }
+    .chip-btn.active {
+      background-color: #DBEAFE;
+      color: #1D4ED8;
+      font-weight: 600;
+    }
+    /* 列印專用樣式 */
+    @media print {
+      body {
+        background-color: #FFFFFF !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .eval-card {
+        box-shadow: none !important;
+        border: 1px solid #CBD5E1 !important;
+        break-inside: avoid;
+      }
+      .dashed-input {
+        border: 1px solid #94A3B8 !important;
+        background: #FFFFFF !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[#F5F6F8] text-slate-800 antialiased min-h-screen pb-12">
+
+  <!-- 頂部導覽與標題區 -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 px-4 py-3 shadow-xs">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight leading-tight">
+          人壽保障需求即場評估表
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+          即場計一計：填返客人嘅真實數字
+        </p>
+      </div>
+      <button
+        type="button"
+        id="resetBtn"
+        class="no-print shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 active:scale-95 transition cursor-pointer"
+        title="清空所有已填寫數字"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+          <path d="M3 3v5h5"/>
+        </svg>
+        一鍵重設
+      </button>
+    </div>
+  </header>
+
+  <!-- 主內容容器 -->
+  <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
+
+    <!-- 客戶名稱與評估日期列 -->
+    <div class="eval-card px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2 flex-1">
+        <span class="text-xs font-semibold text-slate-500 shrink-0">客戶名稱：</span>
+        <input
+          type="text"
+          id="clientName"
+          placeholder="輸入客人稱呼（選填，方便截圖）"
+          class="w-full text-sm font-medium text-slate-800 placeholder-slate-400 bg-transparent border-b border-dashed border-slate-300 focus:border-blue-600 focus:outline-none py-1"
+        />
+      </div>
+      <span id="evalDate" class="text-[11px] font-medium text-slate-400 shrink-0"></span>
+    </div>
+
+    <!-- ==========================================
+         區塊 A：收入替代
+    =========================================== -->
+    <section class="eval-card p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold">A</span>
+            <h2 class="text-base font-bold text-slate-900">收入替代</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">年收入 × 想保障年數（維持家人日常生活開支）</p>
+        </div>
+      </div>
+
+      <!-- 輸入列：年收入 x 年數 -->
+      <div class="grid grid-cols-12 gap-2 items-center pt-1">
+        <div class="col-span-7">
+          <label for="annualIncome" class="block text-xs font-semibold text-slate-600 mb-1">年收入 HK$</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="annualIncome"
+            data-currency="true"
+            placeholder="待填"
+            class="dashed-input w-full px-3 py-2.5 text-base text-right"
+          />
+        </div>
+        <div class="col-span-1 text-center pt-5 text-slate-400 font-bold text-lg">×</div>
+        <div class="col-span-4">
+          <label for="supportYears" class="block text-xs font-semibold text-slate-600 mb-1">想保障年數</label>
+          <div class="relative">
+            <input
+              type="number"
+              inputmode="numeric"
+              id="supportYears"
+              min="0"
+              max="60"
+              placeholder="年數"
+              class="dashed-input w-full pl-2.5 pr-7 py-2.5 text-base text-center"
+            />
+            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium text-slate-400 pointer-events-none">年</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 快捷按鈕區 -->
+      <div class="no-print space-y-2 pt-0.5">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-0.5">年薪快選：</span>
+          <button type="button" class="chip-btn" data-target="annualIncome" data-val="300000">30萬</button>
+          <button type="button" class="chip-btn" data-target="annualIncome" data-val="500000">50萬</button>
+          <button type="button" class="chip-btn" data-target="annualIncome" data-val="800000">80萬</button>
+          <button type="button" class="chip-btn" data-target="annualIncome" data-val="1000000">100萬</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-0.5">年期快選：</span>
+          <button type="button" class="chip-btn" data-target="supportYears" data-val="5">5年</button>
+          <button type="button" class="chip-btn" data-target="supportYears" data-val="10">10年</button>
+          <button type="button" class="chip-btn" data-target="supportYears" data-val="15">15年</button>
+          <button type="button" class="chip-btn" data-target="supportYears" data-val="20">20年</button>
+        </div>
+      </div>
+
+      <!-- 右下角小計 -->
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-400">小計 (A)</span>
+        <span id="subtotalA" class="text-lg font-extrabold text-slate-900 tracking-tight">HK$ 0</span>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         區塊 B：供樓 ＋ 債務
+    =========================================== -->
+    <section class="eval-card p-4 sm:p-5 space-y-3.5">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold">B</span>
+          <h2 class="text-base font-bold text-slate-900">供樓 ＋ 債務</h2>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">按揭尚欠 ＋ 其他貸款（確保家人唔使揹債）</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <div>
+          <label for="mortgageDebt" class="block text-xs font-semibold text-slate-600 mb-1">按揭尚欠 HK$</label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="mortgageDebt"
+            data-currency="true"
+            placeholder="待填"
+            class="dashed-input w-full px-3 py-2.5 text-base text-right"
+          />
+        </div>
+        <div>
+          <label for="otherDebt" class="block text-xs font-semibold text-slate-600 mb-1">其他貸款 HK$ <span class="font-normal text-slate-400">(私貸/車貸/稅貸)</span></label>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="otherDebt"
+            data-currency="true"
+            placeholder="待填"
+            class="dashed-input w-full px-3 py-2.5 text-base text-right"
+          />
+        </div>
+      </div>
+
+      <!-- 右下角小計 -->
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-400">小計 (B)</span>
+        <span id="subtotalB" class="text-lg font-extrabold text-slate-900 tracking-tight">HK$ 0</span>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         區塊 C：額外專項支出
+    =========================================== -->
+    <section class="eval-card p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-blue-600 text-white text-xs font-bold">C</span>
+            <h2 class="text-base font-bold text-slate-900">額外專項支出</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">收入替代未涵蓋嘅一次性需要，唔好同 A 重複計</p>
+        </div>
+      </div>
+
+      <div class="pt-1">
+        <div class="flex items-center justify-between mb-1">
+          <label for="specialTotal" class="text-xs font-semibold text-slate-600">專項總額 HK$</label>
+          <button
+            type="button"
+            id="toggleSpecialHelper"
+            class="no-print text-xs font-semibold text-blue-600 hover:text-blue-700 inline-flex items-center gap-1 cursor-pointer"
+          >
+            <span id="helperToggleText">展開細項幫手計</span>
+            <svg id="helperChevron" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </div>
+        <input
+          type="text"
+          inputmode="numeric"
+          id="specialTotal"
+          data-currency="true"
+          placeholder="待填"
+          class="dashed-input w-full px-3 py-2.5 text-base text-right"
+        />
+        <p class="text-[11px] text-slate-400 mt-1.5">
+          （例：子女教育基金、父母一次性安排、緊急備用金）
+        </p>
+      </div>
+
+      <!-- 可展開細項輔助計算器 -->
+      <div id="specialHelperBox" class="hidden bg-slate-50/90 rounded-xl p-3 border border-slate-200/80 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-700">細項輔助計算（自動加總填入上方）</span>
+          <button type="button" id="clearSpecialSubBtn" class="text-[11px] text-slate-400 hover:text-rose-500">清空細項</button>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <div class="flex items-center justify-between gap-2">
+            <label for="subEdu" class="text-xs text-slate-600 shrink-0">1. 子女教育基金 HK$</label>
+            <input type="text" inputmode="numeric" id="subEdu" data-currency="true" placeholder="0" class="dashed-input w-40 px-2.5 py-1.5 text-sm text-right bg-white" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label for="subParents" class="text-xs text-slate-600 shrink-0">2. 父母一次性安頓費 HK$</label>
+            <input type="text" inputmode="numeric" id="subParents" data-currency="true" placeholder="0" class="dashed-input w-40 px-2.5 py-1.5 text-sm text-right bg-white" />
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <label for="subEmergency" class="text-xs text-slate-600 shrink-0">3. 緊急備用／其他 HK$</label>
+            <input type="text" inputmode="numeric" id="subEmergency" data-currency="true" placeholder="0" class="dashed-input w-40 px-2.5 py-1.5 text-sm text-right bg-white" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 右下角小計 -->
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-400">小計 (C)</span>
+        <span id="subtotalC" class="text-lg font-extrabold text-slate-900 tracking-tight">HK$ 0</span>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         區塊 D：扣減：已有保障／資產
+    =========================================== -->
+    <section class="eval-card p-4 sm:p-5 space-y-3.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-600 text-white text-xs font-bold">D</span>
+            <h2 class="text-base font-bold text-slate-900">扣減：已有保障／資產</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">現有個人人壽 ＋ 公司團體人壽 ＋ 可動用儲蓄</p>
+        </div>
+      </div>
+
+      <!-- 模式切換：分項輸入 vs 直接填合計 -->
+      <div class="space-y-2.5 pt-1">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label for="existingPersonal" class="block text-xs font-semibold text-slate-600 mb-1">現有個人人壽</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="existingPersonal"
+              data-currency="true"
+              placeholder="待填"
+              class="dashed-input w-full px-2.5 py-2 text-sm text-right"
+            />
+          </div>
+          <div>
+            <label for="existingGroup" class="block text-xs font-semibold text-slate-600 mb-1">公司團體人壽</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="existingGroup"
+              data-currency="true"
+              placeholder="待填"
+              class="dashed-input w-full px-2.5 py-2 text-sm text-right"
+            />
+          </div>
+          <div>
+            <label for="liquidSavings" class="block text-xs font-semibold text-slate-600 mb-1">可動用儲蓄</label>
+            <input
+              type="text"
+              inputmode="numeric"
+              id="liquidSavings"
+              data-currency="true"
+              placeholder="待填"
+              class="dashed-input w-full px-2.5 py-2 text-sm text-right"
+            />
+          </div>
+        </div>
+
+        <!-- 直接輸入合計（可自動相加，亦可手動覆寫） -->
+        <div class="pt-1">
+          <div class="flex items-center justify-between mb-1">
+            <label for="deductionTotal" class="text-xs font-semibold text-slate-600">扣減合計 HK$ <span class="font-normal text-slate-400">(自動加總或直接輸入)</span></label>
+          </div>
+          <input
+            type="text"
+            inputmode="numeric"
+            id="deductionTotal"
+            data-currency="true"
+            placeholder="待填"
+            class="dashed-input w-full px-3 py-2.5 text-base text-right"
+          />
+        </div>
+      </div>
+
+      <!-- 右下角扣減小計 -->
+      <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+        <span class="text-xs font-medium text-slate-400">扣減小計 (D)</span>
+        <span id="subtotalD" class="text-lg font-extrabold text-emerald-600 tracking-tight">- HK$ 0</span>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         底部總結與保障缺口分析區
+    =========================================== -->
+    <section class="eval-card overflow-hidden border-2 border-slate-900/10">
+      <!-- 深色總結主卡片 -->
+      <div class="bg-slate-900 text-white p-5 space-y-3">
+        <div class="flex items-center justify-between text-xs text-slate-300">
+          <span>總需求 (A + B + C)：<strong id="grossNeedText" class="text-white font-semibold">HK$ 0</strong></span>
+          <span>扣減 (D)：<strong id="deductionSummaryText" class="text-emerald-400 font-semibold">- HK$ 0</strong></span>
+        </div>
+
+        <div class="pt-1 border-t border-slate-800">
+          <div class="text-xs font-medium text-slate-400 mb-1">
+            建議人壽總保額（淨保障缺口 = A + B + C - D）
+          </div>
+          <div id="netGapAmount" class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+            HK$ 0
+          </div>
+          <div id="netGapStatusBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300">
+            ✓ 現有保障已足夠應付目前預算需求
+          </div>
+        </div>
+      </div>
+
+      <!-- 目標保額對比功能（呼應原圖「客人想睇嘅目標保額 HK$3,000,000」） -->
+      <div class="p-4 sm:p-5 bg-white space-y-3.5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <label for="targetCoverage" class="text-sm font-bold text-slate-800">
+            客人想睇嘅目標保額 HK$
+          </label>
+          <div class="w-full sm:w-48">
+            <input
+              type="text"
+              inputmode="numeric"
+              id="targetCoverage"
+              data-currency="true"
+              value="3,000,000"
+              placeholder="3,000,000"
+              class="dashed-input w-full px-3 py-2 text-base text-right text-blue-700"
+            />
+          </div>
+        </div>
+
+        <!-- 目標保額快選按鈕 -->
+        <div class="no-print flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] text-slate-400 mr-0.5">目標快選：</span>
+          <button type="button" class="chip-btn active" data-target="targetCoverage" data-val="3000000">300萬</button>
+          <button type="button" class="chip-btn" data-target="targetCoverage" data-val="5000000">500萬</button>
+          <button type="button" class="chip-btn" data-target="targetCoverage" data-val="8000000">800萬</button>
+          <button type="button" class="chip-btn" data-target="targetCoverage" data-val="10000000">1,000萬</button>
+        </div>
+
+        <!-- 視覺化覆蓋率進度條與差距提示 -->
+        <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/70 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-600">目標保額覆蓋率（對比建議保額）</span>
+            <span id="coverageRatioText" class="font-extrabold text-blue-600">100%</span>
+          </div>
+
+          <!-- 進度條 -->
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div
+              id="coverageProgressBar"
+              class="h-full bg-blue-600 rounded-full transition-all duration-300"
+              style="width: 100%"
+            ></div>
+          </div>
+
+          <!-- 差距分析文字 -->
+          <div id="gapComparisonBox" class="text-xs font-medium text-slate-700 flex items-center justify-between pt-0.5">
+            <span id="gapComparisonLabel">距離建議保額：</span>
+            <span id="gapComparisonValue" class="font-bold text-slate-900">已達標</span>
+          </div>
+        </div>
+
+        <!-- 底部行動按鈕區：複製摘要 & 列印/PDF -->
+        <div class="no-print grid grid-cols-2 gap-2.5 pt-2">
+          <button
+            type="button"
+            id="copySummaryBtn"
+            class="flex items-center justify-center gap-1.5 py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-sm font-bold shadow-sm transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+            </svg>
+            複製評估摘要
+          </button>
+
+          <button
+            type="button"
+            id="printBtn"
+            class="flex items-center justify-center gap-1.5 py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 text-sm font-bold transition cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"/>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+            列印 / 存 PDF
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 頁尾免責聲明 -->
+    <footer class="text-center text-[11px] text-slate-400 px-2 pt-1">
+      註：以上計算結果僅供即場財務需要分析參考，實際保額及核保條款以保險公司最終批核為準。
+    </footer>
+  </main>
+
+  <!-- 自訂 Toast 提示訊息框（取代 alert） -->
+  <div
+    id="toastMessage"
+    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2"
+  >
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastText">已複製評估摘要！</span>
+  </div>
+
+  <!-- ==========================================
+       互動邏輯與即時計算引擎
+  =========================================== -->
+  <script>
+    (function () {
+      // 1. 工具函式：千分位格式化與數字解析
+      function parseNum(val) {
+        if (val === null || val === undefined) return 0;
+        const cleaned = String(val).replace(/[^0-9.]/g, '');
+        const num = parseFloat(cleaned);
+        return isNaN(num) ? 0 : num;
+      }
+
+      function formatCurrency(num) {
+        const rounded = Math.round(num);
+        return rounded.toLocaleString('en-US');
+      }
+
+      // 顯示自訂 Toast 通知
+      let toastTimer = null;
+      function showToast(message) {
+        const toast = document.getElementById('toastMessage');
+        const toastText = document.getElementById('toastText');
+        toastText.textContent = message;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2400);
+      }
+
+      // 2. 初始化今日日期
+      const now = new Date();
+      document.getElementById('evalDate').textContent =
+        `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, '0')}/${String(now.getDate()).padStart(2, '0')}`;
+
+      // 3. 取得所有 DOM 元素
+      const els = {
+        clientName: document.getElementById('clientName'),
+        annualIncome: document.getElementById('annualIncome'),
+        supportYears: document.getElementById('supportYears'),
+        subtotalA: document.getElementById('subtotalA'),
+
+        mortgageDebt: document.getElementById('mortgageDebt'),
+        otherDebt: document.getElementById('otherDebt'),
+        subtotalB: document.getElementById('subtotalB'),
+
+        specialTotal: document.getElementById('specialTotal'),
+        subEdu: document.getElementById('subEdu'),
+        subParents: document.getElementById('subParents'),
+        subEmergency: document.getElementById('subEmergency'),
+        subtotalC: document.getElementById('subtotalC'),
+
+        existingPersonal: document.getElementById('existingPersonal'),
+        existingGroup: document.getElementById('existingGroup'),
+        liquidSavings: document.getElementById('liquidSavings'),
+        deductionTotal: document.getElementById('deductionTotal'),
+        subtotalD: document.getElementById('subtotalD'),
+
+        grossNeedText: document.getElementById('grossNeedText'),
+        deductionSummaryText: document.getElementById('deductionSummaryText'),
+        netGapAmount: document.getElementById('netGapAmount'),
+        netGapStatusBadge: document.getElementById('netGapStatusBadge'),
+
+        targetCoverage: document.getElementById('targetCoverage'),
+        coverageRatioText: document.getElementById('coverageRatioText'),
+        coverageProgressBar: document.getElementById('coverageProgressBar'),
+        gapComparisonLabel: document.getElementById('gapComparisonLabel'),
+        gapComparisonValue: document.getElementById('gapComparisonValue')
+      };
+
+      // 標記使用者是否手動修改過「專項總額」或「扣減合計」
+      let manualSpecialOverride = false;
+      let manualDeductionOverride = false;
+
+      // 4. 綁定千分位自動格式化輸入
+      const currencyInputs = document.querySelectorAll('input[data-currency="true"]');
+      currencyInputs.forEach(input => {
+        input.addEventListener('input', (e) => {
+          const raw = e.target.value.replace(/[^0-9]/g, '');
+          if (raw === '') {
+            e.target.value = '';
+          } else {
+            e.target.value = parseInt(raw, 10).toLocaleString('en-US');
+          }
+
+          // 處理細項與總額連動
+          if (['subEdu', 'subParents', 'subEmergency'].includes(e.target.id)) {
+            manualSpecialOverride = false;
+            syncSpecialSubItems();
+          } else if (e.target.id === 'specialTotal') {
+            manualSpecialOverride = true;
+          }
+
+          if (['existingPersonal', 'existingGroup', 'liquidSavings'].includes(e.target.id)) {
+            manualDeductionOverride = false;
+            syncDeductionSubItems();
+          } else if (e.target.id === 'deductionTotal') {
+            manualDeductionOverride = true;
+          }
+
+          updateChipStates();
+          calculateAll();
+        });
+      });
+
+      // 保障年數輸入監聽
+      els.supportYears.addEventListener('input', () => {
+        updateChipStates();
+        calculateAll();
+      });
+
+      // 同步區塊 C 細項至專項總額
+      function syncSpecialSubItems() {
+        const sum = parseNum(els.subEdu.value) + parseNum(els.subParents.value) + parseNum(els.subEmergency.value);
+        els.specialTotal.value = sum > 0 ? formatCurrency(sum) : '';
+      }
+
+      // 同步區塊 D 三項至扣減合計
+      function syncDeductionSubItems() {
+        const sum = parseNum(els.existingPersonal.value) + parseNum(els.existingGroup.value) + parseNum(els.liquidSavings.value);
+        els.deductionTotal.value = sum > 0 ? formatCurrency(sum) : '';
+      }
+
+      // 5. 核心即時計算函式
+      function calculateAll() {
+        // A. 收入替代
+        const income = parseNum(els.annualIncome.value);
+        const years = parseNum(els.supportYears.value);
+        const totalA = income * years;
+        els.subtotalA.textContent = `HK$ ${formatCurrency(totalA)}`;
+
+        // B. 供樓 + 債務
+        const mortgage = parseNum(els.mortgageDebt.value);
+        const otherLoan = parseNum(els.otherDebt.value);
+        const totalB = mortgage + otherLoan;
+        els.subtotalB.textContent = `HK$ ${formatCurrency(totalB)}`;
+
+        // C. 額外專項支出
+        const totalC = parseNum(els.specialTotal.value);
+        els.subtotalC.textContent = `HK$ ${formatCurrency(totalC)}`;
+
+        // D. 扣減：已有保障 / 資產
+        const totalD = parseNum(els.deductionTotal.value);
+        els.subtotalD.textContent = `- HK$ ${formatCurrency(totalD)}`;
+
+        // 總需求與淨保障缺口
+        const grossNeed = totalA + totalB + totalC;
+        const rawNetGap = grossNeed - totalD;
+        const netGap = Math.max(0, rawNetGap);
+
+        els.grossNeedText.textContent = `HK$ ${formatCurrency(grossNeed)}`;
+        els.deductionSummaryText.textContent = `- HK$ ${formatCurrency(totalD)}`;
+        els.netGapAmount.textContent = `HK$ ${formatCurrency(netGap)}`;
+
+        if (grossNeed > 0 && rawNetGap <= 0) {
+          els.netGapStatusBadge.classList.remove('hidden');
+        } else {
+          els.netGapStatusBadge.classList.add('hidden');
+        }
+
+        // 目標保額對比與視覺進度條
+        const target = parseNum(els.targetCoverage.value);
+        updateTargetComparison(netGap, target);
+      }
+
+      // 6. 更新目標保額對比與進度條
+      function updateTargetComparison(netGap, target) {
+        if (netGap === 0) {
+          els.coverageRatioText.textContent = target > 0 ? '100%（無額外缺口）' : '—';
+          els.coverageProgressBar.style.width = '100%';
+          els.coverageProgressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-300';
+          els.gapComparisonLabel.textContent = '對比結果：';
+          els.gapComparisonValue.textContent = target > 0 ? `目標保額充足（額外預留 HK$ ${formatCurrency(target)}）` : '無額外保障缺口';
+          els.gapComparisonValue.className = 'font-bold text-emerald-600';
+          return;
+        }
+
+        const ratio = Math.round((target / netGap) * 100);
+        const clampedWidth = Math.min(100, Math.max(0, ratio));
+        els.coverageRatioText.textContent = `${ratio}%`;
+        els.coverageProgressBar.style.width = `${clampedWidth}%`;
+
+        const diff = target - netGap;
+        if (diff < 0) {
+          // 目標保額少於建議保額（尚欠）
+          els.coverageProgressBar.className = 'h-full bg-amber-500 rounded-full transition-all duration-300';
+          els.gapComparisonLabel.textContent = '目標保額尚欠（建議再加碼）：';
+          els.gapComparisonValue.textContent = `- HK$ ${formatCurrency(Math.abs(diff))}`;
+          els.gapComparisonValue.className = 'font-extrabold text-rose-600';
+        } else if (diff === 0) {
+          // 剛剛好達標
+          els.coverageProgressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-300';
+          els.gapComparisonLabel.textContent = '對比結果：';
+          els.gapComparisonValue.textContent = '完全符合建議保額';
+          els.gapComparisonValue.className = 'font-extrabold text-emerald-600';
+        } else {
+          // 超出建議保額
+          els.coverageProgressBar.className = 'h-full bg-emerald-500 rounded-full transition-all duration-300';
+          els.gapComparisonLabel.textContent = '超出建議保額（額外緩衝）：';
+          els.gapComparisonValue.textContent = `+ HK$ ${formatCurrency(diff)}`;
+          els.gapComparisonValue.className = 'font-extrabold text-emerald-600';
+        }
+      }
+
+      // 7. 快捷膠囊按鈕事件
+      const chipButtons = document.querySelectorAll('.chip-btn');
+      chipButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-target');
+          const val = parseInt(btn.getAttribute('data-val'), 10);
+          const targetInput = document.getElementById(targetId);
+          if (!targetInput) return;
+
+          if (targetInput.getAttribute('data-currency') === 'true') {
+            targetInput.value = formatCurrency(val);
+          } else {
+            targetInput.value = val;
+          }
+
+          updateChipStates();
+          calculateAll();
+        });
+      });
+
+      function updateChipStates() {
+        chipButtons.forEach(btn => {
+          const targetId = btn.getAttribute('data-target');
+          const val = parseInt(btn.getAttribute('data-val'), 10);
+          const targetInput = document.getElementById(targetId);
+          const currentVal = parseNum(targetInput.value);
+          if (currentVal === val && currentVal > 0) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+      }
+
+      // 8. 展開/收合區塊 C 細項輔助計算器
+      const toggleSpecialHelperBtn = document.getElementById('toggleSpecialHelper');
+      const specialHelperBox = document.getElementById('specialHelperBox');
+      const helperToggleText = document.getElementById('helperToggleText');
+      const helperChevron = document.getElementById('helperChevron');
+
+      toggleSpecialHelperBtn.addEventListener('click', () => {
+        const isHidden = specialHelperBox.classList.contains('hidden');
+        if (isHidden) {
+          specialHelperBox.classList.remove('hidden');
+          helperToggleText.textContent = '收起細項';
+          helperChevron.style.transform = 'rotate(180deg)';
+        } else {
+          specialHelperBox.classList.add('hidden');
+          helperToggleText.textContent = '展開細項幫手計';
+          helperChevron.style.transform = 'rotate(0deg)';
+        }
+      });
+
+      document.getElementById('clearSpecialSubBtn').addEventListener('click', () => {
+        els.subEdu.value = '';
+        els.subParents.value = '';
+        els.subEmergency.value = '';
+        els.specialTotal.value = '';
+        manualSpecialOverride = false;
+        calculateAll();
+      });
+
+      // 9. 一鍵重設 / 清空數字
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        const textInputs = document.querySelectorAll('input[type="text"], input[type="number"]');
+        textInputs.forEach(inp => {
+          if (inp.id === 'targetCoverage') {
+            inp.value = '3,000,000';
+          } else {
+            inp.value = '';
+          }
+        });
+        manualSpecialOverride = false;
+        manualDeductionOverride = false;
+        updateChipStates();
+        calculateAll();
+        showToast('已重設所有評估數字');
+      });
+
+      // 10. 複製評估摘要（方便 WhatsApp 發送俾客人）
+      document.getElementById('copySummaryBtn').addEventListener('click', () => {
+        const client = els.clientName.value.trim();
+        const headerTitle = client ? `【${client} - 人壽保障需求評估摘要】` : `【人壽保障需求即場評估摘要】`;
+        const dateStr = document.getElementById('evalDate').textContent;
+
+        const income = parseNum(els.annualIncome.value);
+        const years = parseNum(els.supportYears.value);
+        const totalA = income * years;
+
+        const mortgage = parseNum(els.mortgageDebt.value);
+        const otherLoan = parseNum(els.otherDebt.value);
+        const totalB = mortgage + otherLoan;
+
+        const totalC = parseNum(els.specialTotal.value);
+        const totalD = parseNum(els.deductionTotal.value);
+
+        const grossNeed = totalA + totalB + totalC;
+        const netGap = Math.max(0, grossNeed - totalD);
+        const target = parseNum(els.targetCoverage.value);
+        const diff = target - netGap;
+
+        let comparisonLine = '';
+        if (netGap === 0) {
+          comparisonLine = `• 目標保額對比：現有保障已足夠（目標保額 HK$ ${formatCurrency(target)}）`;
+        } else if (diff < 0) {
+          comparisonLine = `• 目標保額對比：距離建議保額尚欠 HK$ ${formatCurrency(Math.abs(diff))}（覆蓋率 ${Math.round((target / netGap) * 100)}%）`;
+        } else {
+          comparisonLine = `• 目標保額對比：已達標（超出建議保額 HK$ ${formatCurrency(diff)}）`;
+        }
+
+        const summaryText = [
+          headerTitle,
+          `評估日期：${dateStr}`,
+          `——————————————`,
+          `A. 收入替代（HK$ ${formatCurrency(income)} × ${years}年）：HK$ ${formatCurrency(totalA)}`,
+          `B. 供樓 ＋ 債務：HK$ ${formatCurrency(totalB)}`,
+          `C. 額外專項支出：HK$ ${formatCurrency(totalC)}`,
+          `D. 扣減已有保障／資產：- HK$ ${formatCurrency(totalD)}`,
+          `——————————————`,
+          `📊 總需求 (A+B+C)：HK$ ${formatCurrency(grossNeed)}`,
+          `🛡️ 建議人壽總保額（淨缺口）：HK$ ${formatCurrency(netGap)}`,
+          `🎯 客人目標保額：HK$ ${formatCurrency(target)}`,
+          comparisonLine
+        ].join('\n');
+
+        // 使用 textarea + execCommand('copy') 確保在 iFrame 或手機瀏覽器穩定複製
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = summaryText;
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        tempTextarea.setSelectionRange(0, 99999);
+
+        try {
+          document.execCommand('copy');
+          showToast('已複製整齊摘要，可直接貼上 WhatsApp！');
+        } catch (err) {
+          showToast('複製失敗，請手動截圖保存');
+        } finally {
+          document.body.removeChild(tempTextarea);
+        }
+      });
+
+      // 11. 列印 / 儲存 PDF
+      document.getElementById('printBtn').addEventListener('click', () => {
+        window.print();
+      });
+
+      // 初始執行一次計算
+      updateChipStates();
+      calculateAll();
+    })();
+  </script>
+</body>
+</html>
